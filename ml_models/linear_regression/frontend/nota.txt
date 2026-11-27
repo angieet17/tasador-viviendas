@@ -1,0 +1,39 @@
+##instalar django y requests##
+
+pip install django requests
+
+-django: el framework web.
+-requests: librería para que Django pueda "llamar" a tu API de FastAPI (la usaremos en el Paso 3).
+
+##CREAR PROYECTO##
+
+django-admin startproject config .
+
+-startproject crea la estructura base de un proyecto Django.
+-config es el nombre de la carpeta de configuración (settings, urls principales).
+-El . al final significa "créalo aquí mismo", sin crear una carpeta extra.
+
+##CREAR LA APLICACION##
+
+python manage.py startapp tasador
+
+En Django, un proyecto es el contenedor general y una app es un módulo con una función concreta. Nuestra app tasador contendrá la lógica de la tarjeta.
+
+##1.5 Registrar la app##
+
+Abre config/settings.py, busca INSTALLED_APPS y agrega 'tasador' al final de la lista:
+
+INSTALLED_APPS = [
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+    'tasador',   # <- agregar esta línea
+]
+Esto le dice a Django: "esta app existe y debes tenerla en cuenta".
+
+##1.6 Probar que funciona##
+
+python manage.py runserver 8001

@@ -1,0 +1,15 @@
+# Entornos virtuales
+.venv/
+venv/
+**/venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# Django
+db.sqlite3
+.env
+
+# Editor
+.vscode/
