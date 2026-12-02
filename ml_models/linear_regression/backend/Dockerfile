@@ -14,6 +14,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copia el resto del backend: main.py y model/linear_model.joblib
 COPY . .
 
+# Entrena el modelo al construir la imagen y lo guarda en model/
+RUN python train.py
 # Comando de arranque:
 # --host 0.0.0.0 -> acepta conexiones desde fuera del contenedor (necesario en Railway)
 # ${PORT:-8000}  -> usa el puerto que Railway asigna, o 8000 si no existe (en tu PC)
