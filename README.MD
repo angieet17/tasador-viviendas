@@ -1,200 +1,416 @@
-# 🏠 Tasador de Viviendas
+# Tasador de Viviendas y Laboratorio de Machine Learning
 
-Aplicación web que estima el **precio de una vivienda en pesos colombianos (COP 🇨🇴)** a partir de su área en metros cuadrados. Un modelo de regresión lineal entrenado con scikit-learn se expone mediante una API (FastAPI), y una interfaz web (Django + Bootstrap) permite consultarlo desde una tarjeta.
+Repositorio educativo para aprender y aplicar técnicas de carga de datos, aprendizaje automático, APIs y aplicaciones web con Python.
 
----
+El proyecto contiene varios módulos independientes:
 
-## 🧩 Arquitectura
+- Tasador de viviendas con Django y FastAPI.
+- Clasificación clínica generada con Random Forest y una interfaz Streamlit.
+- Detección de rostros en tiempo real con OpenCV y Django.
+- Chatbot básico para Telegram.
+- Cuadernos de ejemplo para cargar datos desde archivos, APIs y sitios web.
 
+## Contenido
+
+- [Arquitectura general](#arquitectura-general)
+- [Estructura del proyecto](#estructura-del-proyecto)
+- [Requisitos](#requisitos)
+- [Configuración inicial](#configuración-inicial)
+- [Carga de datos](#carga-de-datos)
+- [Modelo de vivienda](#modelo-de-vivienda)
+- [Clasificador clínico](#clasificador-clínico)
+- [Visión por computadora](#visión-por-computadora)
+- [Chatbot de Telegram](#chatbot-de-telegram)
+- [API del tasador](#api-del-tasador)
+- [Variables de entorno](#variables-de-entorno)
+- [Despliegue](#despliegue)
+- [Notas de seguridad y uso responsable](#notas-de-seguridad-y-uso-responsable)
+
+## Arquitectura general
+
+### Tasador de viviendas
+
+```text
+Navegador
+    ↓
+Django + Bootstrap
+    ↓ HTTP POST
+FastAPI
+    ↓
+Regresión lineal / linear_model.joblib
 ```
-🌐 Navegador → 🖥️ Frontend Django (Bootstrap) → ⚙️ Backend FastAPI → 🤖 Modelo (.joblib)
+
+### Otros módulos
+
+```text
+Random Forest ── Streamlit
+OpenCV         ── Django + cámara web
+PyTelegramBot  ── Telegram
+Jupyter        ── carga y exploración de datos
 ```
 
-- ⚙️ **Backend (FastAPI):** carga el modelo y expone `POST /predict` y `GET /predictions`.
-- 🖥️ **Frontend (Django):** muestra el formulario, consulta la API con `requests` y presenta el resultado formateado.
+## Estructura del proyecto
 
----
-
-## 📁 Estructura del proyecto
-
-```
+```text
 t3_ml/
-├── 📄 .gitignore
-├── 📄 README.md
-│
-├── 📂 data_load/
-│   ├── 📓 1.load_excel.ipynb
-│   ├── 📓 2.load_csv.ipynb
-│   ├── 📓 3.load_api.ipynb
-│   ├── 📓 4.load_webscraping.ipynb
-│   └── 📂 data/
-│       └── 📊 dataset_ventas.xlsx
-│
-└── 📂 ml_models/
-    ├── 📂 chatbot/
-    ├── 📂 computer_vision/
-    ├── 📂 random_forest/
-    └── 📂 linear_regression/
-        │
-        ├── 📂 backend/                  ⚙️ API + modelo
-        │   ├── 🐳 Dockerfile
-        │   ├── 🐍 main.py               # API FastAPI
-        │   ├── 🐍 train.py              # Entrena y guarda el modelo
-        │   ├── 📄 requirements.txt
-        │   └── 📂 model/
-        │       └── 🤖 linear_model.joblib
-        │
-        └── 📂 frontend/                 🖥️ Interfaz web
-            ├── 🐍 manage.py             # Comando principal de Django
-            ├── 📄 requirements.txt
-            ├── 📄 Procfile              # Arranque en Railway (gunicorn)
-            │
-            ├── 📂 config/               # Configuración del proyecto
-            │   ├── 🐍 __init__.py
-            │   ├── 🐍 asgi.py
-            │   ├── 🐍 settings.py       # Variables de entorno, apps, etc.
-            │   ├── 🐍 urls.py           # URLs principales
-            │   └── 🐍 wsgi.py           # Punto de entrada de gunicorn
-            │
-            └── 📂 tasador/              # App de la tarjeta
-                ├── 🐍 __init__.py
-                ├── 🐍 admin.py
-                ├── 🐍 apps.py
-                ├── 🐍 models.py
-                ├── 🐍 tests.py
-                ├── 🐍 urls.py           # URLs de la app
-                ├── 🐍 views.py          # Lógica: llama a la API y formatea el precio
-                ├── 📂 migrations/
-                │   └── 🐍 __init__.py
-                └── 📂 templates/
-                    └── 📂 tasador/
-                        └── 🌐 index.html  # Tarjeta con Bootstrap
+├── data_load/
+│   ├── 1.load_excel.ipynb
+│   ├── 2.load_csv.ipynb
+│   ├── 3.load_api.ipynb
+│   ├── 4.load_webscraping.ipynb
+│   └── data/
+│       └── dataset_ventas.xlsx
+├── ml_models/
+│   ├── chatbot/
+│   │   └── bot.py
+│   ├── computer_vision/
+│   │   ├── config/
+│   │   ├── rostros/
+│   │   ├── faces.webp
+│   │   ├── haarcascade_frontalface_default.xml
+│   │   └── main.ipynb
+│   ├── linear_regression/
+│   │   ├── backend/
+│   │   │   ├── main.py
+│   │   │   ├── train.py
+│   │   │   ├── Dockerfile
+│   │   │   ├── requirements.txt
+│   │   │   └── model/linear_model.joblib
+│   │   └── frontend/
+│   │       ├── config/
+│   │       ├── tasador/
+│   │       ├── manage.py
+│   │       ├── Procfile
+│   │       └── requirements.txt
+│   └── random_forest/
+│       ├── 1.Crear_dataset.py
+│       ├── 2.Entrenar_modelo.py
+│       ├── 3.Predecir_enfermedad.py
+│       ├── data/dataset_medico_ampliado.csv
+│       ├── models/modelo_random_forest_ampliado.pkl
+│       └── requirements.txt
+├── .gitignore
+└── README.MD
 ```
 
-> 📝 Las carpetas `.venv/`, `venv/`, `__pycache__/` y el archivo `db.sqlite3` no se suben a GitHub porque están en el `.gitignore`. Git tampoco sube carpetas vacías (`chatbot`, `computer_vision`, `random_forest`) hasta que tengan archivos.
+## Requisitos
 
----
+- Python 3.12 recomendado.
+- `pip` y `venv`.
+- Navegador moderno.
+- Cámara web para el módulo de visión por computadora.
+- Cuenta de Telegram y BotFather para el chatbot.
 
-## 🛠️ Tecnologías
+Cada aplicación usa su propio conjunto de dependencias. Desde la raíz del repositorio se puede crear un entorno común:
 
-| Área | Herramientas |
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+```
+
+Instala los requisitos específicos según el módulo que quieras ejecutar.
+
+## Configuración inicial
+
+En Linux o macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+En Windows:
+
+```powershell
+.venv\Scripts\activate
+```
+
+## Carga de datos
+
+La carpeta `data_load` contiene cuadernos para practicar diferentes fuentes de datos:
+
+| Cuaderno | Contenido |
 |---|---|
-| 🐍 Lenguaje | Python 3.12 |
-| ⚙️ Backend | FastAPI, Uvicorn, scikit-learn, joblib, NumPy |
-| 🖥️ Frontend | Django, Gunicorn, Requests, Bootstrap 5 |
-| 🚀 Despliegue | Docker, Railway, GitHub |
+| `1.load_excel.ipynb` | Lectura de archivos Excel con pandas. |
+| `2.load_csv.ipynb` | Lectura y preparación de archivos CSV. |
+| `3.load_api.ipynb` | Consulta de datos desde una API. |
+| `4.load_webscraping.ipynb` | Obtención de datos desde contenido web. |
 
----
+El archivo `data/dataset_ventas.xlsx` se usa como ejemplo para el proceso de carga desde Excel.
 
-## 💻 Ejecutar en local
+Para abrir los cuadernos:
 
-Se necesitan **dos terminales**, una por servicio.
+```bash
+python -m pip install jupyter pandas openpyxl requests beautifulsoup4
+jupyter notebook
+```
 
-### 1️⃣ Backend (puerto 8000)
+## Modelo de vivienda
+
+Este módulo usa una regresión lineal simple para estimar el precio de una vivienda a partir de su superficie en metros cuadrados.
+
+### Instalación
 
 ```bash
 cd ml_models/linear_regression/backend
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-python train.py                 # genera model/linear_model.joblib
+python -m pip install -r requirements.txt
+```
+
+### Entrenar el modelo
+
+```bash
+python train.py
+```
+
+El resultado se guarda en:
+
+```text
+ml_models/linear_regression/backend/model/linear_model.joblib
+```
+
+### Ejecutar la API
+
+Desde `ml_models/linear_regression/backend`:
+
+```bash
 uvicorn main:app --reload
 ```
 
-📚 Documentación interactiva: http://127.0.0.1:8000/docs
+La documentación interactiva estará disponible en:
 
-### 2️⃣ Frontend (puerto 8001)
+- Swagger UI: <http://127.0.0.1:8000/docs>
+- ReDoc: <http://127.0.0.1:8000/redoc>
+
+### Ejecutar el frontend
+
+En una segunda terminal:
 
 ```bash
 cd ml_models/linear_regression/frontend
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python manage.py runserver 8001
 ```
 
-🌐 Abrir: http://127.0.0.1:8001
+Abre <http://127.0.0.1:8001>.
 
----
+> Las migraciones no son necesarias para el cálculo actual, pero puedes ejecutarlas con `python manage.py migrate` si Django las solicita al iniciar.
 
-## 🔌 API
+## Clasificador clínico
+
+El módulo `random_forest` genera un dataset sintético, entrena un `RandomForestClassifier` y publica una aplicación Streamlit con una interfaz para registrar signos vitales y síntomas.
+
+### Dependencias
+
+Desde la raíz del proyecto:
+
+```bash
+python -m pip install -r ml_models/random_forest/requirements.txt
+```
+
+### 1. Generar el dataset
+
+```bash
+python ml_models/random_forest/1.Crear_dataset.py
+```
+
+Esto genera `ml_models/random_forest/data/dataset_medico_ampliado.csv` con cinco clases:
+
+- Infarto.
+- Neumonía.
+- Gripe.
+- Ansiedad.
+- Gastroenteritis.
+
+### 2. Entrenar y evaluar
+
+```bash
+python ml_models/random_forest/2.Entrenar_modelo.py
+```
+
+El script divide los datos en entrenamiento y prueba, calcula exactitud y métricas de clasificación y guarda el modelo en:
+
+```text
+ml_models/random_forest/models/modelo_random_forest_ampliado.pkl
+```
+
+### 3. Ejecutar Streamlit
+
+```bash
+streamlit run ml_models/random_forest/3.Predecir_enfermedad.py
+```
+
+La aplicación usa las 34 variables de entrada aprendidas por el modelo y muestra probabilidades por enfermedad.
+
+> Esta herramienta es un ejercicio académico y no proporciona un diagnóstico médico real. Los datos son sintéticos y las decisiones clínicas deben dejarlas profesionales de salud.
+
+## Visión por computadora
+
+El módulo `computer_vision` implementa una aplicación Django que utiliza la cámara del navegador y un clasificador Haar Cascade para detectar rostros.
+
+### Dependencias
+
+```bash
+python -m pip install django opencv-python numpy
+```
+
+### Ejecutar
+
+Desde la raíz:
+
+```bash
+cd ml_models/computer_vision
+python manage.py runserver 8002
+```
+
+Abre <http://127.0.0.1:8002>. El navegador solicitará permiso para utilizar la cámara.
+
+Endpoints principales:
+
+- `GET /`: página con la cámara.
+- `POST /detectar/`: recibe un fotograma JPEG y devuelve las coordenadas de los rostros detectados.
+
+El modelo usado es `haarcascade_frontalface_default.xml`, ubicado dentro de la aplicación.
+
+## Chatbot de Telegram
+
+El módulo `ml_models/chatbot/bot.py` crea un bot que responde al comando `/start` y repite los mensajes de texto que recibe.
+
+### Instalación
+
+```bash
+python -m pip install pyTelegramBotAPI
+```
+
+### Ejecución
+
+```bash
+python ml_models/chatbot/bot.py
+```
+
+Debes crear un bot con BotFather y configurar un token válido antes de ejecutarlo.
+
+## API del tasador
 
 ### `POST /predict`
 
-📤 Solicitud:
+Solicitud:
 
 ```json
-{ "superficie_m2": 70 }
+{
+  "superficie_m2": 70
+}
 ```
 
-📥 Respuesta:
+Respuesta:
 
 ```json
-{ "superficie_m2": 70, "precio_estimado": 427555555.56 }
+{
+  "superficie_m2": 70,
+  "precio_estimado": 427555555.56,
+  "fecha": "2026-12-02T01:56:23.262000"
+}
 ```
+
+Campos:
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `superficie_m2` | número | Área construida en metros cuadrados. Debe ser mayor que cero. |
+| `precio_estimado` | número | Predicción en pesos colombianos (COP). |
+| `fecha` | fecha/hora | Momento en que se realizó la predicción. |
 
 ### `GET /predictions`
 
-📜 Devuelve el historial de predicciones realizadas (se guarda en memoria y se borra al reiniciar el servidor).
+Devuelve el historial de predicciones realizadas durante la ejecución del servidor.
 
----
+> El historial se conserva en memoria. Se borra cuando se reinicia la API y no representa una base de datos persistente.
 
-## 🔐 Variables de entorno (frontend)
+## Variables de entorno
 
-| Variable | Descripción | Valor local por defecto |
+### Frontend Django del tasador
+
+| Variable | Descripción | Valor local |
 |---|---|---|
-| 🔗 `API_URL` | URL del endpoint `/predict` del backend | `http://127.0.0.1:8000/predict` |
-| 🔑 `SECRET_KEY` | Clave secreta de Django | `clave-solo-para-desarrollo` |
-| 🐞 `DEBUG` | Modo depuración (`False` en producción) | `True` |
-| 🏷️ `ALLOWED_HOSTS` | Dominios permitidos, separados por coma | `127.0.0.1,localhost` |
-| 🛡️ `CSRF_TRUSTED_ORIGINS` | Orígenes https permitidos para formularios | vacío |
+| `API_URL` | URL del endpoint `/predict` | `http://127.0.0.1:8000/predict` |
+| `SECRET_KEY` | Clave secreta de Django | Clave de desarrollo incluida en el código |
+| `DEBUG` | Activa o desactiva el modo depuración | `True` |
+| `ALLOWED_HOSTS` | Hosts permitidos separados por coma | `127.0.0.1,localhost` |
+| `CSRF_TRUSTED_ORIGINS` | Orígenes HTTPS aceptados | Vacío |
 
----
+Ejemplo:
 
-## 🚀 Despliegue en Railway
+```bash
+export API_URL="http://127.0.0.1:8000/predict"
+export SECRET_KEY="clave-larga-para-django"
+export DEBUG="False"
+export ALLOWED_HOSTS="127.0.0.1,localhost"
+```
 
-El proyecto se despliega como **dos servicios** desde el mismo repositorio de GitHub.
+Para el chatbot, se recomienda almacenar el token de Telegram en una variable de entorno y leerla desde el proceso en lugar de escribirla directamente en el código.
 
-### ⚙️ Backend
+## Despliegue
 
-1. New Project → Deploy from GitHub repo.
-2. Settings → Root Directory: `/ml_models/linear_regression/backend`
-3. Settings → Networking → Generate Domain.
-4. ✅ Probar `https://TU-BACKEND/docs`.
+### Backend FastAPI en Railway
 
-### 🖥️ Frontend
+1. Crea un nuevo proyecto en Railway.
+2. Conecta el repositorio de GitHub.
+3. Configura la raíz de servicio como `ml_models/linear_regression/backend`.
+4. Railway detectará el `Dockerfile`.
+5. Genera un dominio público.
+6. Prueba `/docs` en el dominio generado.
 
-1. En el mismo proyecto: New → GitHub Repo.
-2. Settings → Root Directory: `/ml_models/linear_regression/frontend`
-3. Variables:
-   ```
-   API_URL=https://URL-DEL-BACKEND/predict
-   SECRET_KEY=una-clave-larga-y-aleatoria
-   DEBUG=False
-   ALLOWED_HOSTS=.up.railway.app
-   CSRF_TRUSTED_ORIGINS=https://*.up.railway.app
-   ```
-4. Aplicar los cambios con **Deploy** y generar el dominio.
+### Frontend Django en Railway
 
-🔗 **App en línea:** https://tasador-viviendas-production-c6ae54f0.up.railway.app
+1. Crea un segundo servicio desde el mismo repositorio.
+2. Configura la raíz como `ml_models/linear_regression/frontend`.
+3. Configura estas variables:
 
----
+```text
+API_URL=https://TU-BACKEND.railway.app/predict
+SECRET_KEY=una-clave-larga-y-aleatoria
+DEBUG=False
+ALLOWED_HOSTS=.up.railway.app
+CSRF_TRUSTED_ORIGINS=https://*.up.railway.app
+```
 
-## 📈 Sobre el modelo
+4. Despliega el servicio y genera su dominio público.
 
-Regresión lineal simple: `precio = pendiente × m² + intercepto`, entrenada con datos de ejemplo de superficie y precio. Al ser una recta, las predicciones no coinciden exactamente con los datos de entrenamiento: es una **aproximación**. Proyecto con fines educativos 🎓.
+El módulo Django utiliza `Procfile` y `gunicorn` para el arranque en producción.
 
----
+## Tecnologías
 
-## 👩‍💻 Autor
+| Área | Tecnologías |
+|---|---|
+| Lenguaje | Python 3.12 |
+| Datos | pandas, NumPy, Jupyter |
+| Machine Learning | scikit-learn, joblib |
+| API | FastAPI, Pydantic, Uvicorn |
+| Frontend web | Django, Bootstrap, Requests |
+| Interfaz analítica | Streamlit, Plotly |
+| Visión | OpenCV |
+| Chatbot | pyTelegramBotAPI |
+| Producción | Gunicorn, Docker, Railway |
 
-**Tu Nombre Completo**
-🎓 Estudiante de Analisis y Desarrollo de Software, Sena
+## Nota sobre el modelo de viviendas
 
+La regresión lineal fue entrenada con una pequeña muestra educativa. Por ello, sus resultados pueden ser poco realistas y no deben utilizarse como tasación comercial.
 
-- 🐙 GitHub: [@angieet17](https://github.com/angieet17)
-- 📧 Correo: angiejohana8614@ejemplo.com
+El modelo implementa la forma general:
 
----
+```text
+precio = coeficiente × superficie + intercepto
+```
 
-<p align="center">Hecho con ❤️ usando Python, FastAPI y Django</p>
+## Notas de seguridad y uso responsable
+
+- Los datos médicos usados son sintéticos. No los uses para tomar decisiones clínicas reales.
+- Rota inmediatamente cualquier token, clave o credencial que haya sido publicada en el repositorio o compartida anteriormente.
+- No subas archivos `.env`, contraseñas, claves privadas ni tokens al control de versiones.
+- Usa credenciales diferentes para desarrollo y producción.
+- El backend de predicciones no tiene autenticación; agrega autorización antes de exponerlo públicamente si se utiliza fuera de un entorno educativo.
+
+## Autor
+
+- GitHub: <https://github.com/angieet17>
+
+Proyecto desarrollado con fines académicos para el aprendizaje de desarrollo de software y Machine Learning.

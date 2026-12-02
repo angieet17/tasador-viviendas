@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Detección de Rostros</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+            min-height: 100vh;
+        }
+        /* El video y el canvas se apilan en el mismo lugar */
+        .visor {
+            position: relative;
+            background: #111;
+            aspect-ratio: 4 / 3;
+            overflow: hidden;
+        }
+        .visor video, .visor canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            transform: scaleX(-1);   /* efecto espejo en los dos a la vez */
+        }
+        .visor video { object-fit: fill; }
+    </style>
+</head>
+<body class="d-flex align-items-center justify-content-center">
+
+    <div class="card shadow-lg border-0 rounded-4" style="width: 34rem; max-width: 95vw;">
+        <div class="card-body p-4">
+
+            <div class="text-center mb-3">
+                <i class="bi bi-person-bounding-box text-primary" style="font-size: 2.5rem;"></i>
+                <h3 class="fw-bold text-primary mt-2">Detección de Rostros</h3>
+                <p class="small text-secondary mb-0">OpenCV + Django en tiempo real</p>
+            </div>
+
+            <!-- Visor: video de la cámara + capa para dibujar los cuadros -->
+            <div class="visor rounded-3 mb-3">
+                <video id="video" autoplay playsinline muted></video>
+                <canvas id="overlay"></canvas>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="fs-5">
+                    <i class="bi bi-people-fill text-primary me-1"></i>
+                    Rostros: <strong id="contador">0</strong>
+                </span>
+                <span id="estado" class="badge text-bg-secondary">Cámara apagada</span>
+            </div>
+
+            <button id="boton" class="btn btn-primary w-100 fw-semibold">
+                <i class="bi bi-camera-video-fill me-1"></i> Iniciar cámara
+            </button>
+
+            <div id="aviso" class="alert alert-danger mt-3 mb-0 d-none">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                <span id="aviso-texto"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Token CSRF: Django lo exige en los POST, también los que hace JavaScript -->
+    {% csrf_token %}
+
+       <script>
+        const video = document.getElementById("video");
+        const overlay = document.getElementById("overlay");
+        const ctx = overlay.getContext("2d");
+        const boton = document.getElementById("boton");
+        const estado = document.getElementById("estado");
+        const contador = document.getElementById("contador");
+        const aviso = document.getElementById("aviso");
+        const avisoTexto = document.getElementById("aviso-texto");
+
+        // Se envía el fotograma reducido a 320 px de ancho: viaja y se procesa más rápido
+        const ANCHO_ENVIO = 320;
+        const PAUSA_MS = 100;            // espera entre una detección y la siguiente
+        const capturador = document.createElement("canvas");  // canvas oculto
+        const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
+
+        let stream = null;
+        let activa = false;
+
+        function mostrarAviso(texto) {
+            avisoTexto.textContent = texto;
+            aviso.classList.remove("d-none");
+        }
+
+        async function iniciar() {
+            aviso.classList.add("d-none");
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            } catch (e) {
+                if (e.name === "NotAllowedError") {
+                    mostrarAviso("Permiso de cámara denegado. Actívalo en el candado de la barra de direcciones.");
+                } else if (e.name === "NotFoundError") {
+                    mostrarAviso("No se encontró ninguna cámara.");
+                } else {
+                    mostrarAviso("No se pudo abrir la cámara: " + e.message);
+                }
+                return;
+            }
+            video.srcObject = stream;
+            await video.play();
+
+            // Ajusta los canvas a la proporción real del video
+            const proporcion = video.videoHeight / video.videoWidth;
+            capturador.width = ANCHO_ENVIO;
+            capturador.height = Math.round(ANCHO_ENVIO * proporcion);
+            overlay.width = capturador.width;
+            overlay.height = capturador.height;
+            // El visor toma la proporción real de la cámara (4:3, 16:9...)
+            video.parentElement.style.aspectRatio = video.videoWidth + " / " + video.videoHeight;
+
+            activa = true;
+            boton.innerHTML = '<i class="bi bi-stop-circle-fill me-1"></i> Detener cámara';
+            boton.classList.replace("btn-primary", "btn-danger");
+            estado.textContent = "Detectando";
+            estado.className = "badge text-bg-success";
+            ciclo();
+        }
+
+        function detener() {
+            activa = false;
+            if (stream) stream.getTracks().forEach(t => t.stop());
+            video.srcObject = null;
+            ctx.clearRect(0, 0, overlay.width, overlay.height);
+            contador.textContent = "0";
+            boton.innerHTML = '<i class="bi bi-camera-video-fill me-1"></i> Iniciar cámara';
+            boton.classList.replace("btn-danger", "btn-primary");
+            estado.textContent = "Cámara apagada";
+            estado.className = "badge text-bg-secondary";
+        }
+
+        // Ciclo: captura -> envía al servidor -> dibuja -> repite (sin acumular peticiones)
+        async function ciclo() {
+            while (activa) {
+                try {
+                    capturador.getContext("2d").drawImage(video, 0, 0, capturador.width, capturador.height);
+                    const blob = await new Promise(r => capturador.toBlob(r, "image/jpeg", 0.7));
+
+                    const datos = new FormData();
+                    datos.append("frame", blob, "frame.jpg");
+
+                    const resp = await fetch("{% url 'detectar' %}", {
+                        method: "POST",
+                        headers: { "X-CSRFToken": csrf },
+                        body: datos,
+                    });
+                    if (!resp.ok) throw new Error("El servidor respondió " + resp.status);
+                    const { rostros } = await resp.json();
+
+                    if (activa) dibujar(rostros);
+                } catch (e) {
+                    mostrarAviso("Error al detectar: " + e.message);
+                    detener();
+                    return;
+                }
+                await new Promise(r => setTimeout(r, PAUSA_MS));
+            }
+        }
+
+        function dibujar(rostros) {
+            ctx.clearRect(0, 0, overlay.width, overlay.height);
+            ctx.strokeStyle = "#00c800";
+            ctx.lineWidth = 2;
+            rostros.forEach(({ x, y, w, h }) => ctx.strokeRect(x, y, w, h));
+            contador.textContent = rostros.length;
+        }
+
+        boton.addEventListener("click", () => (activa ? detener() : iniciar()));
+    </script>
+
+</body>
+</html>
