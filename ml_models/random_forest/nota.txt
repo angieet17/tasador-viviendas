@@ -1,2 +1,4 @@
 instalar los requeriminetos 
 pip install -r requirements.txt
+
+streamlit run 3.Predecir_enfermedad.py

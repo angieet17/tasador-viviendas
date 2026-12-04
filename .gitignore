@@ -13,3 +13,6 @@ db.sqlite3
 
 # Editor
 .vscode/
+
+.vercel
+.ipynb_checkpoints/

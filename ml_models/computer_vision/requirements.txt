@@ -1,0 +1,3 @@
+Django
+numpy
+opencv-python-headless
