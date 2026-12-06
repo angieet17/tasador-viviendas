@@ -18,6 +18,7 @@ El proyecto contiene varios módulos independientes:
 | 🏠 Tasador de viviendas, frontend (Django) | Railway | [tasador-viviendas-production-c6ae54f0.up.railway.app](https://tasador-viviendas-production-c6ae54f0.up.railway.app/) |
 | ⚡ Tasador de viviendas, backend (FastAPI) | Railway | [tasador-viviendas-production.up.railway.app](https://tasador-viviendas-production.up.railway.app/) |
 | 📖 Documentación de la API | Railway | [/docs](https://tasador-viviendas-production.up.railway.app/docs) |
+| 👁️ Detección de rostros (Django + OpenCV) | Vercel | [deteccion-rostros.vercel.app](https://deteccion-rostros.vercel.app/) |
 
 ## 📚 Contenido
 
@@ -311,6 +312,8 @@ La aplicación usa las 34 variables de entrada aprendidas por el modelo y muestr
 ## 👁️ Visión por computadora
 
 El módulo `computer_vision` implementa una aplicación Django que utiliza la cámara del navegador y un clasificador Haar Cascade para detectar rostros. 📷💻
+
+🌐 **Demo:** [deteccion-rostros.vercel.app](https://deteccion-rostros.vercel.app/)
 
 ### 📦 Dependencias
 
